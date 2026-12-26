@@ -12,13 +12,14 @@ import { formatNumber, renderSvgDocument, seedSuffix } from "@/engine/svg";
 import { defineGenerator, type GenerationResult } from "@/engine/types";
 
 import { patternConfigSchema, type PatternConfig, type PatternShape } from "./schema";
+import { patternGeometry, renderFamilyLayers, type PatternLayers } from "./families";
 
 const PATTERN_ID = "pattern" as const;
 const TILE_CELLS = 2;
 
 const n = formatNumber;
 
-interface PatternLayers {
+interface LegacyLayers {
   readonly defs: string[];
   readonly body: string[];
 }
@@ -142,7 +143,7 @@ function colorGradients(
 /* Style renderers                                                             */
 /* -------------------------------------------------------------------------- */
 
-function renderMinimal(config: PatternConfig, random: SeededRandom, suffix: string): PatternLayers {
+function renderMinimal(config: PatternConfig, random: SeededRandom, suffix: string): LegacyLayers {
   const { width, height, colors, shape, spacing, density, rotation } = config;
   const tileSize = spacing * TILE_CELLS;
   const radius = spacing * density * 0.33;
@@ -163,7 +164,7 @@ function renderMinimal(config: PatternConfig, random: SeededRandom, suffix: stri
   };
 }
 
-function renderVibrant(config: PatternConfig, random: SeededRandom, suffix: string): PatternLayers {
+function renderVibrant(config: PatternConfig, random: SeededRandom, suffix: string): LegacyLayers {
   const { width, height, colors, shape, spacing, density, rotation, seed, background } = config;
   const tileSize = spacing * TILE_CELLS;
   const baseRadius = spacing * density * 0.33;
@@ -242,7 +243,7 @@ function renderFuturistic(
   config: PatternConfig,
   random: SeededRandom,
   suffix: string,
-): PatternLayers {
+): LegacyLayers {
   const { width, height, colors, shape, spacing, density, rotation, background } = config;
   const tileSize = spacing * TILE_CELLS;
   const baseRadius = spacing * density * 0.33;
@@ -356,7 +357,7 @@ function renderFuturistic(
   return { defs, body };
 }
 
-function renderOrganic(config: PatternConfig, random: SeededRandom, suffix: string): PatternLayers {
+function renderOrganic(config: PatternConfig, random: SeededRandom, suffix: string): LegacyLayers {
   const { width, height, colors, shape, spacing, density, rotation, seed, background } = config;
   const tileSize = spacing * TILE_CELLS;
   const baseRadius = spacing * density * 0.33;
@@ -451,7 +452,7 @@ function renderOrganic(config: PatternConfig, random: SeededRandom, suffix: stri
   return { defs, body };
 }
 
-function renderRetro(config: PatternConfig, random: SeededRandom, suffix: string): PatternLayers {
+function renderRetro(config: PatternConfig, random: SeededRandom, suffix: string): LegacyLayers {
   const { width, height, colors, shape, spacing, density, rotation, seed, background } = config;
   const tileSize = spacing * TILE_CELLS;
   const baseRadius = spacing * density * 0.33;
@@ -543,7 +544,7 @@ function renderRetro(config: PatternConfig, random: SeededRandom, suffix: string
   return { defs, body };
 }
 
-function renderLuxury(config: PatternConfig, random: SeededRandom, suffix: string): PatternLayers {
+function renderLuxury(config: PatternConfig, random: SeededRandom, suffix: string): LegacyLayers {
   const { width, height, colors, shape, spacing, density, rotation, seed, background } = config;
   const tileSize = spacing * TILE_CELLS;
   const baseRadius = spacing * density * 0.33;
@@ -667,42 +668,85 @@ function renderLuxury(config: PatternConfig, random: SeededRandom, suffix: strin
 /* -------------------------------------------------------------------------- */
 
 /**
- * Renders a seamlessly tiling geometric pattern. The tile is always 2×2 cells
- * with one primary shape per cell; minimal keeps flat fills and no decoration,
- * while richer styles layer gradients, rings, accent marks, texture and
- * lighting over the same rhythm.
+ * Renders a seamlessly tiling pattern. `family: "geometric"` keeps the
+ * original 2×2-cell primitive renderer (driven by `style`), while the seven
+ * Pattern Studio families dispatch to their own dedicated motif renderers.
  */
 export function renderPattern(config: PatternConfig): GenerationResult {
-  const { width, height, seed, style, background } = config;
-  const suffix = seedSuffix(`${seed}:${style}:pattern`);
-  const random = createRandom(`pattern:${seed}:${style}`);
+  const { width, height, seed, style, background, family, tile } = config;
+  const suffix = seedSuffix(`${seed}:${style}:${family}:${width}x${height}:pattern`);
+  const random = createRandom(`pattern:${seed}:${style}:${family}`);
 
   let rendered: PatternLayers;
   let paintsBackground = false;
-  switch (style) {
-    case "minimal":
-      rendered = renderMinimal(config, random, suffix);
-      break;
-    case "vibrant":
-      rendered = renderVibrant(config, random, suffix);
-      paintsBackground = true;
-      break;
-    case "futuristic":
-      rendered = renderFuturistic(config, random, suffix);
-      paintsBackground = true;
-      break;
-    case "organic":
-      rendered = renderOrganic(config, random, suffix);
-      paintsBackground = true;
-      break;
-    case "retro":
-      rendered = renderRetro(config, random, suffix);
-      paintsBackground = true;
-      break;
-    case "luxury":
-      rendered = renderLuxury(config, random, suffix);
-      paintsBackground = true;
-      break;
+
+  if (family === "geometric") {
+    const effectiveSpacing = config.spacing * config.scale;
+    // Complexity nudges motif weight; at the neutral default (5) the legacy
+    // render is byte-for-byte unchanged.
+    const complexityFactor = 1 + (config.complexity - 5) * 0.025;
+    const effectiveDensity = Math.min(
+      1,
+      Math.max(0.1, Number((config.density * complexityFactor).toFixed(3))),
+    );
+    const effectiveConfig = { ...config, spacing: effectiveSpacing, density: effectiveDensity };
+    let legacy: LegacyLayers;
+    switch (style) {
+      case "minimal":
+        legacy = renderMinimal(effectiveConfig, random, suffix);
+        break;
+      case "vibrant":
+        legacy = renderVibrant(effectiveConfig, random, suffix);
+        paintsBackground = true;
+        break;
+      case "futuristic":
+        legacy = renderFuturistic(effectiveConfig, random, suffix);
+        paintsBackground = true;
+        break;
+      case "organic":
+        legacy = renderOrganic(effectiveConfig, random, suffix);
+        paintsBackground = true;
+        break;
+      case "retro":
+        legacy = renderRetro(effectiveConfig, random, suffix);
+        paintsBackground = true;
+        break;
+      case "luxury":
+        legacy = renderLuxury(effectiveConfig, random, suffix);
+        paintsBackground = true;
+        break;
+    }
+    const geometry = patternGeometry({ ...config, spacing: effectiveSpacing, scale: 1 });
+    rendered = {
+      ...legacy,
+      body: legacy.body,
+      defs: legacy.defs,
+      patternId: `pattern-tile-${suffix}`,
+      tileSize: geometry.tileSize,
+    };
+  } else {
+    rendered = renderFamilyLayers(config, random, suffix);
+  }
+
+  const title = `SVG Studio Pattern — seed ${seed}`;
+
+  // Seamless tile mode: emit just one repeating tile so the file can be used
+  // directly as a background tile without cropping a full canvas.
+  if (tile) {
+    const size = Math.max(16, Math.round(rendered.tileSize));
+    const tileBody: string[] = [];
+    if (background) {
+      tileBody.push(`<rect width="${size}" height="${size}" fill="${background}"/>`);
+    }
+    tileBody.push(`<rect width="${size}" height="${size}" fill="url(#${rendered.patternId})"/>`);
+    const svg = renderSvgDocument({
+      width: size,
+      height: size,
+      title,
+      defs: rendered.defs,
+      body: tileBody,
+    });
+    return { id: PATTERN_ID, svg, width: size, height: size, seed };
   }
 
   const body: string[] = [];
@@ -714,7 +758,7 @@ export function renderPattern(config: PatternConfig): GenerationResult {
   const svg = renderSvgDocument({
     width,
     height,
-    title: `SVG Studio Pattern — seed ${seed}`,
+    title,
     defs: rendered.defs,
     body,
   });
@@ -724,9 +768,9 @@ export function renderPattern(config: PatternConfig): GenerationResult {
 
 export const patternGenerator = defineGenerator({
   id: PATTERN_ID,
-  name: "Pattern Generator",
+  name: "Pattern Studio",
   description:
-    "Seamless geometric patterns with gradient fills, visual rhythm and style-driven texture.",
+    "Seamless patterns across eight families — geometric, minimal, organic, Op Art, Bauhaus, Islamic geometry, retro and Memphis — with curated presets and seamless tile output.",
   schema: patternConfigSchema,
   render: renderPattern,
 });

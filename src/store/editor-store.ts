@@ -4,10 +4,12 @@ import { create } from "zustand";
 
 import type { GeneratorId, StyleId } from "@/engine";
 import {
+  applyPatternPreset,
   applyStylePreset,
   createDefaultConfig,
   parseGeneratorConfig,
   randomizeConfig,
+  resetPatternConfig,
   type GeneratorConfigMap,
 } from "@/lib/editor/config";
 
@@ -22,6 +24,7 @@ type EditorState = {
   configs: GeneratorConfigMap;
   updateConfig: <K extends GeneratorId>(id: K, patch: Partial<GeneratorConfigMap[K]>) => void;
   setStyle: (id: GeneratorId, style: StyleId) => void;
+  applyPatternPreset: (presetId: string) => void;
   randomize: (id: GeneratorId) => void;
   reset: (id: GeneratorId) => void;
   resetAll: () => void;
@@ -67,6 +70,19 @@ export const useEditorStore = create<EditorState>()((set) => ({
         } as GeneratorConfigMap,
       };
     }),
+  applyPatternPreset: (presetId) =>
+    set((state) => {
+      const next = applyPatternPreset(state.configs.pattern, presetId);
+      if (!next) {
+        return state;
+      }
+      return {
+        configs: {
+          ...state.configs,
+          pattern: next,
+        } as GeneratorConfigMap,
+      };
+    }),
   randomize: (id) =>
     set((state) => ({
       configs: {
@@ -78,7 +94,10 @@ export const useEditorStore = create<EditorState>()((set) => ({
     set((state) => ({
       configs: {
         ...state.configs,
-        [id]: createDefaultConfig(id, state.configs[id].style),
+        [id]:
+          id === "pattern"
+            ? resetPatternConfig(state.configs.pattern)
+            : createDefaultConfig(id, state.configs[id].style),
       } as GeneratorConfigMap,
     })),
   resetAll: () => set({ configs: initialConfigs() }),

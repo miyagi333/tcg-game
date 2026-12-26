@@ -10,42 +10,62 @@ import { ColorField, ControlSection, NumberField, Switch, fieldClassName } from 
 
 type CanvasPatch = Partial<CanvasConfig>;
 
-/** Canvas, seed and background controls shared by every generator. */
-export function CanvasControls({
+/** Background fill control (order: Colors → Background → Canvas → …). */
+export function BackgroundControl({
   config,
   onChange,
 }: {
   config: CanvasConfig;
   onChange: (patch: CanvasPatch) => void;
 }) {
-  const seedId = React.useId();
   const backgroundLabelId = React.useId();
-  const [seedDraft, setSeedDraft] = React.useState<string | null>(null);
-
   const background = config.background;
 
-  const handleSeedChange = (raw: string) => {
-    setSeedDraft(raw);
-    if (raw.trim().length > 0 && raw.length <= 128) {
-      onChange({ seed: raw });
-    }
-  };
-
-  const handleSeedBlur = () => {
-    if (seedDraft === null) {
-      return;
-    }
-    const trimmed = seedDraft.trim();
-    if (trimmed.length > 0 && trimmed.length <= 128) {
-      onChange({ seed: trimmed });
-    }
-    setSeedDraft(null);
-  };
-
   return (
-    <ControlSection title="Canvas">
+    <ControlSection title="Background">
+      <div className="rounded-xl border border-border bg-surface/60 p-3">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p id={backgroundLabelId} className="text-sm font-medium text-foreground">
+              Background
+            </p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+              Off leaves the canvas transparent
+            </p>
+          </div>
+          <Switch
+            checked={Boolean(background)}
+            labelledBy={backgroundLabelId}
+            onCheckedChange={(checked) => onChange({ background: checked ? "#f4f6ff" : undefined })}
+          />
+        </div>
+        {background ? (
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-3">
+            <span className="text-xs text-muted-foreground">Fill colour</span>
+            <ColorField
+              color={background}
+              label="Background colour"
+              onChange={(color) => onChange({ background: color })}
+            />
+          </div>
+        ) : null}
+      </div>
+    </ControlSection>
+  );
+}
+
+/** Canvas dimension presets plus exact width/height inputs. */
+export function CanvasSizeControl({
+  config,
+  onChange,
+}: {
+  config: CanvasConfig;
+  onChange: (patch: CanvasPatch) => void;
+}) {
+  return (
+    <ControlSection title="Canvas size">
       <div>
-        <p className="mb-2 text-sm font-medium text-foreground">Presets</p>
+        <p className="mb-2 text-xs font-medium text-muted-foreground">Presets</p>
         <div className="grid grid-cols-2 gap-2">
           {CANVAS_PRESETS.map((preset) => {
             const active = preset.width === config.width && preset.height === config.height;
@@ -95,9 +115,43 @@ export function CanvasControls({
           onValueChange={(height) => onChange({ height })}
         />
       </div>
+    </ControlSection>
+  );
+}
 
+/** Deterministic seed field; placed last in the controls panel. */
+export function SeedControl({
+  config,
+  onChange,
+}: {
+  config: CanvasConfig;
+  onChange: (patch: CanvasPatch) => void;
+}) {
+  const seedId = React.useId();
+  const [seedDraft, setSeedDraft] = React.useState<string | null>(null);
+
+  const handleSeedChange = (raw: string) => {
+    setSeedDraft(raw);
+    if (raw.trim().length > 0 && raw.length <= 128) {
+      onChange({ seed: raw });
+    }
+  };
+
+  const handleSeedBlur = () => {
+    if (seedDraft === null) {
+      return;
+    }
+    const trimmed = seedDraft.trim();
+    if (trimmed.length > 0 && trimmed.length <= 128) {
+      onChange({ seed: trimmed });
+    }
+    setSeedDraft(null);
+  };
+
+  return (
+    <ControlSection title="Seed">
       <div className="space-y-1.5">
-        <label htmlFor={seedId} className="text-xs font-medium text-muted-foreground">
+        <label htmlFor={seedId} className="sr-only">
           Seed
         </label>
         <input
@@ -116,34 +170,23 @@ export function CanvasControls({
           The same seed and settings always produce the same SVG.
         </p>
       </div>
-
-      <div className="rounded-xl border border-border bg-surface/60 p-3">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p id={backgroundLabelId} className="text-sm font-medium text-foreground">
-              Background
-            </p>
-            <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
-              Solid fill behind the artwork
-            </p>
-          </div>
-          <Switch
-            checked={Boolean(background)}
-            labelledBy={backgroundLabelId}
-            onCheckedChange={(checked) => onChange({ background: checked ? "#f4f6ff" : undefined })}
-          />
-        </div>
-        {background ? (
-          <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-3">
-            <span className="text-xs text-muted-foreground">Fill colour</span>
-            <ColorField
-              color={background}
-              label="Background colour"
-              onChange={(color) => onChange({ background: color })}
-            />
-          </div>
-        ) : null}
-      </div>
     </ControlSection>
+  );
+}
+
+/** Canvas, seed and background controls shared by every generator. */
+export function CanvasControls({
+  config,
+  onChange,
+}: {
+  config: CanvasConfig;
+  onChange: (patch: CanvasPatch) => void;
+}) {
+  return (
+    <>
+      <CanvasSizeControl config={config} onChange={onChange} />
+      <BackgroundControl config={config} onChange={onChange} />
+      <SeedControl config={config} onChange={onChange} />
+    </>
   );
 }

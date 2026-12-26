@@ -1,3 +1,4 @@
+import { PATTERN_PRESETS, generateSvg, getPatternPreset, patternPresetToConfig } from "@/engine";
 import { cn } from "@/lib/utils";
 
 const BLOB =
@@ -210,49 +211,21 @@ function GradientPreview({ className }: { className?: string }) {
 }
 
 function PatternPreview({ className }: { className?: string }) {
+  const preset = getPatternPreset("confetti-club") ?? PATTERN_PRESETS[0];
+  if (!preset) {
+    return null;
+  }
+  const { svg } = generateSvg(
+    "pattern",
+    patternPresetToConfig(preset, { width: 320, height: 240, tile: false }),
+  );
   return (
-    <svg {...previewProps} className={cn("block size-full", className)}>
-      <defs>
-        <pattern id="pv-pattern-tile" width="58" height="58" patternUnits="userSpaceOnUse">
-          <circle cx="29" cy="29" r="7.5" fill="#FF6B57" />
-          <circle
-            cx="29"
-            cy="29"
-            r="19"
-            fill="none"
-            stroke="#120F2B"
-            strokeOpacity="0.85"
-            strokeWidth="2.2"
-          />
-        </pattern>
-        <pattern
-          id="pv-pattern-dots"
-          width="58"
-          height="58"
-          patternUnits="userSpaceOnUse"
-          patternTransform="translate(29 29)"
-        >
-          <circle cx="29" cy="29" r="3.4" fill="#2F6BFF" />
-        </pattern>
-        <linearGradient
-          id="pv-pattern-fade"
-          x1="0"
-          y1="0"
-          x2="320"
-          y2="240"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0%" stopColor="#FFE9E2" stopOpacity="0" />
-          <stop offset="62%" stopColor="#FFE9E2" stopOpacity="0" />
-          <stop offset="100%" stopColor="#FFE9E2" stopOpacity="0.75" />
-        </linearGradient>
-      </defs>
-
-      <rect width="320" height="240" fill="#FFF4F0" />
-      <rect width="320" height="240" fill="url(#pv-pattern-tile)" />
-      <rect width="320" height="240" fill="url(#pv-pattern-dots)" />
-      <rect width="320" height="240" fill="url(#pv-pattern-fade)" />
-    </svg>
+    <span
+      aria-hidden="true"
+      className={cn("block size-full [&_svg]:block [&_svg]:size-full", className)}
+      // Rendered by the real engine from the curated preset — a genuine thumbnail.
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
   );
 }
 

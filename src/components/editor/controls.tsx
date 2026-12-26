@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, X } from "lucide-react";
+import { ChevronDown, Plus, SlidersHorizontal, X } from "lucide-react";
 
 import { EDITOR_PALETTE, pickUnusedColor } from "@/lib/editor/config";
 import { cn } from "@/lib/utils";
@@ -29,7 +29,7 @@ export function ControlSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="space-y-4">
+    <section className="space-y-3">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="text-xs font-semibold tracking-[0.14em] text-subtle-foreground uppercase">
@@ -365,7 +365,7 @@ export function ColorField({
     >
       <span
         aria-hidden="true"
-        className="size-7 shrink-0 rounded-lg ring-1 ring-black/10"
+        className="size-8 shrink-0 rounded-[10px] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.08)]"
         style={{ backgroundColor: color }}
       />
       <span className="font-mono text-[11px] tracking-tight text-muted-foreground uppercase">
@@ -419,14 +419,14 @@ export function ColorListControl({
                 );
                 onChange(updated);
               }}
-              className="border-transparent bg-transparent shadow-none"
+              className="border-transparent bg-transparent shadow-none hover:border-transparent"
             />
             {colors.length > min ? (
               <button
                 type="button"
                 aria-label={`Remove colour ${index + 1}`}
                 onClick={() => onChange(colors.filter((_, itemIndex) => itemIndex !== index))}
-                className="inline-flex size-6 items-center justify-center rounded-full text-subtle-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+                className="inline-flex size-7 items-center justify-center rounded-full text-subtle-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
               >
                 <X className="size-3.5" aria-hidden="true" />
               </button>
@@ -438,7 +438,7 @@ export function ColorListControl({
           <button
             type="button"
             onClick={() => onChange([...colors, pickUnusedColor(colors)])}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-dashed border-border px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary-soft/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-dashed border-border px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary-soft/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
           >
             <Plus className="size-3.5" aria-hidden="true" />
             Add colour
@@ -495,6 +495,92 @@ export function ShapePicker<T extends string>({
         );
       })}
     </div>
+  );
+}
+
+function sameColors(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((color, index) => color === b[index]);
+}
+
+/** Curated multi-colour palette picker (Pattern Studio). */
+export function PalettePicker({
+  palettes,
+  activeColors,
+  onSelect,
+}: {
+  palettes: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly colors: readonly string[];
+  }[];
+  activeColors: readonly string[];
+  onSelect: (colors: string[]) => void;
+}) {
+  return (
+    <div role="group" aria-label="Colour palettes" className="grid grid-cols-3 gap-1.5">
+      {palettes.map((palette) => {
+        const active = sameColors(palette.colors, activeColors);
+        return (
+          <button
+            key={palette.id}
+            type="button"
+            aria-pressed={active}
+            aria-label={palette.name}
+            title={palette.name}
+            onClick={() => onSelect([...palette.colors])}
+            className={cn(
+              "flex flex-col items-start gap-1 rounded-xl border px-2 py-1.5 text-left transition-[border-color,background-color,box-shadow] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+              active
+                ? "border-primary/35 bg-primary-soft/70 shadow-xs"
+                : "border-border bg-background hover:border-foreground/20",
+            )}
+          >
+            <span className="flex w-full items-center gap-0.5" aria-hidden="true">
+              {palette.colors.slice(0, 4).map((color, index) => (
+                <span
+                  key={`${palette.id}-${index}`}
+                  className="h-3.5 flex-1 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.08)]"
+                  style={{ backgroundColor: color }}
+                />
+              ))}
+            </span>
+            <span
+              className={cn(
+                "w-full truncate text-[10px] font-medium",
+                active ? "text-foreground" : "text-muted-foreground",
+              )}
+            >
+              {palette.name}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Collapsible secondary group, open by default so every control stays reachable. */
+export function AdvancedSection({
+  title = "Advanced settings",
+  children,
+}: {
+  title?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <details open className="group rounded-xl border border-border bg-surface/50">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 text-xs font-semibold tracking-[0.14em] text-subtle-foreground uppercase select-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+        <span className="flex items-center gap-2">
+          <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+          {title}
+        </span>
+        <ChevronDown
+          className="size-4 transition-transform duration-150 group-open:rotate-180"
+          aria-hidden="true"
+        />
+      </summary>
+      <div className="space-y-3 border-t border-border/70 px-3 py-3">{children}</div>
+    </details>
   );
 }
 

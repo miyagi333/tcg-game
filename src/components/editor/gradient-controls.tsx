@@ -20,7 +20,8 @@ function percentOf(stop: GradientStop): number {
   return Math.round(stop.offset * 100);
 }
 
-export function GradientControls() {
+/** Gradient colour stops — shown in the shared Colours position near the top. */
+export function GradientColorsControls() {
   const config = useEditorStore((state) => state.configs.gradient);
   const update = useEditorStore((state) => state.updateConfig);
 
@@ -91,129 +92,147 @@ export function GradientControls() {
   };
 
   return (
-    <>
-      <ControlSection
-        title="Colour stops"
-        description="Drag interior stops to move where colours blend."
-        action={
-          <button
-            type="button"
-            onClick={addStop}
-            disabled={config.stops.length >= STOP_MAX}
-            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-border bg-background px-2.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"
-          >
-            <Plus className="size-3" aria-hidden="true" />
-            Add stop
-          </button>
-        }
-      >
-        <ul className="space-y-2">
-          {config.stops.map((stop, index) => {
-            const isFirst = index === 0;
-            const isLast = index === config.stops.length - 1;
-            const percent = percentOf(stop);
-            const previous = index > 0 ? config.stops[index - 1] : undefined;
-            const next = index < config.stops.length - 1 ? config.stops[index + 1] : undefined;
-            const minPercent = previous ? percentOf(previous) + 1 : 0;
-            const maxPercent = next ? percentOf(next) - 1 : 100;
+    <ControlSection
+      title="Colour stops"
+      description="Drag interior stops to move where colours blend."
+      action={
+        <button
+          type="button"
+          onClick={addStop}
+          disabled={config.stops.length >= STOP_MAX}
+          className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-border bg-background px-2.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"
+        >
+          <Plus className="size-3" aria-hidden="true" />
+          Add stop
+        </button>
+      }
+    >
+      <ul className="space-y-2">
+        {config.stops.map((stop, index) => {
+          const isFirst = index === 0;
+          const isLast = index === config.stops.length - 1;
+          const percent = percentOf(stop);
+          const previous = index > 0 ? config.stops[index - 1] : undefined;
+          const next = index < config.stops.length - 1 ? config.stops[index + 1] : undefined;
+          const minPercent = previous ? percentOf(previous) + 1 : 0;
+          const maxPercent = next ? percentOf(next) - 1 : 100;
 
-            return (
-              <li key={index} className="rounded-xl border border-border bg-surface/60 p-2.5">
-                <div className="flex items-center gap-2">
-                  <span className="w-11 shrink-0 text-xs font-medium text-muted-foreground">
-                    Stop {index + 1}
+          return (
+            <li key={index} className="rounded-xl border border-border bg-surface/60 p-2.5">
+              <div className="flex items-center gap-2">
+                <span className="w-11 shrink-0 text-xs font-medium text-muted-foreground">
+                  Stop {index + 1}
+                </span>
+                <ColorField
+                  color={stop.color}
+                  label={`Stop ${index + 1} colour`}
+                  onChange={(color) => updateStop(index, { color })}
+                  className="bg-background"
+                />
+                <div className="ml-auto flex items-center gap-1">
+                  <span className="w-9 text-right font-mono text-[11px] text-muted-foreground">
+                    {percent}%
                   </span>
-                  <ColorField
-                    color={stop.color}
-                    label={`Stop ${index + 1} colour`}
-                    onChange={(color) => updateStop(index, { color })}
-                    className="bg-background"
-                  />
-                  <div className="ml-auto flex items-center gap-1">
-                    <span className="w-9 text-right font-mono text-[11px] text-muted-foreground">
-                      {percent}%
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => removeStop(index)}
-                      disabled={config.stops.length <= STOP_MIN}
-                      aria-label={`Remove stop ${index + 1}`}
-                      className="inline-flex size-6 items-center justify-center rounded-full text-subtle-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30"
-                    >
-                      <X className="size-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeStop(index)}
+                    disabled={config.stops.length <= STOP_MIN}
+                    aria-label={`Remove stop ${index + 1}`}
+                    className="inline-flex size-6 items-center justify-center rounded-full text-subtle-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30"
+                  >
+                    <X className="size-3.5" aria-hidden="true" />
+                  </button>
                 </div>
-                <div className="mt-2">
-                  <RangeInput
-                    value={percent}
-                    min={minPercent}
-                    max={maxPercent}
-                    step={1}
-                    label={`Stop ${index + 1} position`}
-                    disabled={isFirst || isLast}
-                    onChange={(value) => updateStop(index, { offset: value / 100 })}
-                  />
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </ControlSection>
+              </div>
+              <div className="mt-2">
+                <RangeInput
+                  value={percent}
+                  min={minPercent}
+                  max={maxPercent}
+                  step={1}
+                  label={`Stop ${index + 1} position`}
+                  disabled={isFirst || isLast}
+                  onChange={(value) => updateStop(index, { offset: value / 100 })}
+                />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </ControlSection>
+  );
+}
 
-      <ControlSection title="Gradient">
-        <SegmentedControl
-          label="Gradient type"
-          value={config.type}
-          options={TYPE_OPTIONS}
-          onChange={(type) => update("gradient", { type })}
+/** Gradient type, linear angle and radial placement. */
+export function GradientControls() {
+  const config = useEditorStore((state) => state.configs.gradient);
+  const update = useEditorStore((state) => state.updateConfig);
+
+  return (
+    <ControlSection title="Gradient">
+      <SegmentedControl
+        label="Gradient type"
+        value={config.type}
+        options={TYPE_OPTIONS}
+        onChange={(type) => update("gradient", { type })}
+      />
+      {config.type === "linear" ? (
+        <RangeControl
+          label="Angle"
+          value={config.angle}
+          min={0}
+          max={360}
+          step={1}
+          decimals={0}
+          unit="°"
+          onValueChange={(angle) => update("gradient", { angle })}
         />
-        {config.type === "linear" ? (
-          <RangeControl
-            label="Angle"
-            value={config.angle}
-            min={0}
-            max={360}
-            step={1}
-            decimals={0}
-            unit="°"
-            onValueChange={(angle) => update("gradient", { angle })}
-          />
-        ) : (
-          <>
-            <RangeControl
-              label="Centre X"
-              value={Math.round(config.cx * 100)}
-              min={0}
-              max={100}
-              step={1}
-              decimals={0}
-              unit="%"
-              onValueChange={(value) => update("gradient", { cx: value / 100 })}
-            />
-            <RangeControl
-              label="Centre Y"
-              value={Math.round(config.cy * 100)}
-              min={0}
-              max={100}
-              step={1}
-              decimals={0}
-              unit="%"
-              onValueChange={(value) => update("gradient", { cy: value / 100 })}
-            />
-            <RangeControl
-              label="Radius"
-              value={Math.round(config.radius * 100)}
-              min={5}
-              max={150}
-              step={1}
-              decimals={0}
-              unit="%"
-              onValueChange={(value) => update("gradient", { radius: value / 100 })}
-            />
-          </>
-        )}
-      </ControlSection>
+      ) : null}
+    </ControlSection>
+  );
+}
+
+/** Radial placement controls, grouped under Advanced settings. */
+export function GradientAdvancedControls() {
+  const config = useEditorStore((state) => state.configs.gradient);
+  const update = useEditorStore((state) => state.updateConfig);
+
+  if (config.type !== "radial") {
+    return null;
+  }
+
+  return (
+    <>
+      <RangeControl
+        label="Centre X"
+        value={Math.round(config.cx * 100)}
+        min={0}
+        max={100}
+        step={1}
+        decimals={0}
+        unit="%"
+        onValueChange={(value) => update("gradient", { cx: value / 100 })}
+      />
+      <RangeControl
+        label="Centre Y"
+        value={Math.round(config.cy * 100)}
+        min={0}
+        max={100}
+        step={1}
+        decimals={0}
+        unit="%"
+        onValueChange={(value) => update("gradient", { cy: value / 100 })}
+      />
+      <RangeControl
+        label="Radius"
+        value={Math.round(config.radius * 100)}
+        min={5}
+        max={150}
+        step={1}
+        decimals={0}
+        unit="%"
+        onValueChange={(value) => update("gradient", { radius: value / 100 })}
+      />
     </>
   );
 }

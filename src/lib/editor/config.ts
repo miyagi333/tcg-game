@@ -1,10 +1,14 @@
 import {
+  PATTERN_PALETTES,
+  PATTERN_PRESETS,
   STYLE_PALETTE_POOLS,
   blobConfigSchema,
   createRandom,
+  getPatternPreset,
   getStylePreset,
   gradientConfigSchema,
   patternConfigSchema,
+  patternPresetToConfig,
   waveConfigSchema,
   type BlobConfig,
   type GeneratorId,
@@ -73,6 +77,8 @@ const PALETTE_EXTRA = Array.from(
     ...STYLE_PALETTE_POOLS.organic,
     ...STYLE_PALETTE_POOLS.retro,
     ...STYLE_PALETTE_POOLS.luxury,
+    ...PATTERN_PALETTES.flatMap((palette) => palette.colors),
+    ...PATTERN_PRESETS.flatMap((preset) => preset.config.colors),
   ]),
 ).filter((color) => color !== "#7c3aed" && color !== "#2f6bff");
 
@@ -126,6 +132,36 @@ export function applyStylePreset<K extends GeneratorId>(
   };
   const parsed = configSchemas[id].safeParse(candidate);
   return parsed.success ? (parsed.data as GeneratorConfigMap[K]) : null;
+}
+
+/**
+ * Applies a curated Pattern Studio preset while preserving the current canvas
+ * size. The preset's deterministic seed and family are applied in full.
+ */
+export function applyPatternPreset(current: PatternConfig, presetId: string): PatternConfig | null {
+  const preset = getPatternPreset(presetId);
+  if (!preset) {
+    return null;
+  }
+  const parsed = patternConfigSchema.safeParse(
+    patternPresetToConfig(preset, { width: current.width, height: current.height }),
+  );
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * Resets Pattern Studio to the selected preset's defaults (canvas included),
+ * falling back to the current style's default configuration.
+ */
+export function resetPatternConfig(current: PatternConfig): PatternConfig {
+  const preset = current.preset ? getPatternPreset(current.preset) : undefined;
+  if (preset) {
+    const parsed = patternConfigSchema.safeParse(patternPresetToConfig(preset));
+    if (parsed.success) {
+      return parsed.data;
+    }
+  }
+  return createDefaultConfig("pattern", current.style);
 }
 
 /** Validates an arbitrary candidate with the generator's own Zod schema. */
@@ -262,11 +298,14 @@ export function randomizeConfig<K extends GeneratorId>(
         ...source,
         seed,
         style: source.style,
+        family: source.family,
         colors: randomColors(random, pool, 2, 4),
         shape: random.pick(PATTERN_SHAPES),
         spacing: random.int(9, 19) * 4,
+        scale: roundTo(random.float(0.9, 1.2), 2),
         density: roundTo(random.float(0.35, 0.85), 2),
         rotation: random.int(0, 23) * 15,
+        complexity: random.int(3, 8),
       });
       return config as GeneratorConfigMap[K];
     }

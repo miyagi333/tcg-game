@@ -62,9 +62,24 @@ export {
 
 export { patternGenerator, renderPattern } from "./pattern";
 export {
+  PATTERN_FAMILIES,
+  PATTERN_FAMILY_INFO,
+  PATTERN_FAMILY_LIST,
+  PATTERN_PALETTES,
+  PATTERN_PRESETS,
+  getPatternPreset,
+  getPatternPresetsByFamily,
   patternConfigSchema,
+  patternFamilySchema,
+  patternPresetToConfig,
   patternShapeSchema,
   type PatternConfig,
+  type PatternFamily,
+  type PatternFamilyInfo,
+  type PatternPalette,
+  type PatternPreset,
+  type PatternPresetConfig,
+  type PatternPresetOverrides,
   type PatternShape,
 } from "./pattern";
 

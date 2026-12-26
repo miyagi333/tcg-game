@@ -9,7 +9,7 @@ import { createMetadata } from "@/lib/metadata";
 export const metadata = createMetadata({
   title: "SVG generators",
   description:
-    "Browse every SVG Studio generator — blobs, gradients, patterns, waves, grids, icons, charts and abstract compositions.",
+    "Browse every SVG Studio generator — blobs, gradients, Pattern Studio patterns, waves, grids, icons, charts and abstract compositions.",
   path: "/generators",
 });
 
@@ -21,7 +21,7 @@ export default function GeneratorsPage() {
       <PageHeader
         eyebrow="Generators"
         title="Every SVG tool in one place"
-        description="Four focused tools are live — Blob, Wave, Gradient and Pattern — each with live controls, reproducible seeds and clean SVG export. More generators are on the roadmap."
+        description="Four focused tools are live — Blob, Wave, Gradient and Pattern Studio — each with live controls, reproducible seeds and clean SVG and PNG export. More generators are on the roadmap."
         badge={`${availableCount} available`}
       />
 

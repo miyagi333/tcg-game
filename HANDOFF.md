@@ -2,7 +2,7 @@
 
 > 用途：本窗口上下文过长，开新对话时用本文档快速恢复项目全貌。  
 > 最近一次整理：2026-12-26（已迁移到 GitHub 仓库）  
-> GitHub 仓库：<https://github.com/miyagi333/tcg-game>（`main` 分支；换云电脑时先 clone 下来再继续）  
+> GitHub 仓库：<https://github.com/miyagi333/web_SVG>（`main` 分支；换云电脑时先 clone 下来再继续）  
 > 项目目录：`/workspace/svg-studio`  
 > 交流语言：默认简体中文；工作风格：先检查架构再实现、不重写整个项目、保留旧功能与测试、如实汇报验证结果。
 
@@ -11,13 +11,13 @@
 ## 0. 给新对话的开场提示词（可直接复制）
 
 ```text
-继续开发 SVG Studio。代码仓库：https://github.com/miyagi333/tcg-game（公开仓库，main 分支）。如果当前环境还没有代码，先 clone 到 /workspace/svg-studio：git clone https://github.com/miyagi333/tcg-game.git /workspace/svg-studio，然后在项目目录运行 pnpm install；如果代码已在本地，直接读它。接着读 /workspace/svg-studio/HANDOFF.md 了解项目全貌、已完成任务、代码结构和发布流程。
+继续开发 SVG Studio。代码仓库：https://github.com/miyagi333/web_SVG（公开仓库，main 分支）。如果当前环境还没有代码，先 clone 到 /workspace/svg-studio：git clone https://github.com/miyagi333/web_SVG.git /workspace/svg-studio，然后在项目目录运行 pnpm install；如果代码已在本地，直接读它。接着读 /workspace/svg-studio/HANDOFF.md 了解项目全貌、已完成任务、代码结构和发布流程。
 
-当前基线：Task 5（视觉质量升级：6 种 Style Preset + 24 套策展预设 + 4 个生成器风格化 + 编辑器风格选择器 + 静态 /showcase 页）已完成并通过 pnpm check / build / 浏览器 QA / 发布。
+当前基线：Task 6（用户称 Task 5：编辑器 UI 精修 + Pattern Studio 集成）已完成并通过 pnpm check（321 项测试）/ build / 浏览器 QA；此前 Task 5 的视觉系统（6 风格 + 24 套预设 + /showcase）保持不变。
 
 约束：
 - 只用 pnpm（不要用 npm install）；Next.js 静态导出（output: "export", trailingSlash: true, typedRoutes）；全部生成保持纯客户端/构建时，不接外部 API 或付费服务。
-- 保留已有功能与全部 241 项测试；改代码前先检查现有架构；优先视觉质量而不是增加控制项。
+- 保留已有功能与全部 321 项测试；改代码前先检查现有架构；优先视觉质量而不是增加控制项。
 - 完成前如实运行并汇报 pnpm check、pnpm build 等验证结果。
 - 我当前没有指定新任务时，请先确认要做的范围和是否需要我先看某部分代码。
 ```
@@ -28,9 +28,9 @@
 
 ## 1. 项目一句话
 
-**SVG Studio** 是一个免费在线 SVG 创意生成器：基于 Next.js App Router 的静态站点，包含营销首页、生成器索引、四个实时 SVG 编辑器（Blob / Wave / Gradient / Pattern），支持确定性种子、6 种艺术指导风格、24 套策展预设、实时预览与复制/下载独立 SVG 文件。
+**SVG Studio** 是一个免费在线 SVG 创意生成器：基于 Next.js App Router 的静态站点，包含营销首页、生成器索引、四个实时 SVG 编辑器（Blob / Wave / Gradient / Pattern Studio），支持确定性种子、6 种艺术指导风格、24 套策展预设、Pattern Studio 的 8 大图案家族 / 24 套图案预设 / 无缝 tile、实时预览与独立 SVG / PNG 下载。
 
-- GitHub 仓库：<https://github.com/miyagi333/tcg-game>（main；2026-12-26 从旧云电脑迁移，已替换原 tcg-game 残留内容）
+- GitHub 仓库：<https://github.com/miyagi333/web_SVG>（main；2026-12-26 从旧云电脑迁移，已替换原 tcg-game 残留内容）
 - 在线地址：<https://a312ec934a6473a83.app.workbuddy.host/?sharecode=FZA5YIEIYZ>
 - Showcase：<https://a312ec934a6473a83.app.workbuddy.host/showcase/?sharecode=FZA5YIEIYZ>
 - 离线包：`/workspace/svg-studio-static.zip`（约 1.5 MB，解压后打开 `index.html`，资源为相对路径）
@@ -98,6 +98,23 @@
 - 测试从 184 项增加到 **241 项**（14 个测试文件），旧测试全部保留通过。
 - 已执行 `pnpm check`、`pnpm build`、Chromium 桌面/移动端 QA，刷新离线 zip 并重新发布在线。
 
+### Task 6 — 编辑器 UI 精修 + Pattern Studio 集成（刚完成，用户任务名亦为 Task 5）
+
+- 目标：增量增强，不重写、不新增第二套编辑器、不重建首页；保留原视觉识别（字体、圆角、间距、紫色强调、现有导航/预设/状态/导出）。
+- **编辑器 UI**：
+  - Live Preview 成为默认且唯一主视图；SVG 源码移入次级 **Code** tab（面板保留在 DOM 并用 `hidden` 切换，导出/测试继续可用）；Copy SVG / Download SVG / 新增 Download PNG 常驻 tab 行右侧。
+  - 控制面板顺序统一为 Style → Colours → Background → Canvas size → 生成器主参数 → Advanced settings（可折叠 `<details open>`）→ Seed；颜色区上移、色块放大、增删按钮更易点、间距压缩。
+  - 桌面（≥1024px）预览与控件并排，右侧控件 sticky + 独立滚动；移动端纵向堆叠且预览在前；所有视口无横向溢出。
+  - Blob/Wave/Gradient 控件拆成主参数与高级参数（Grain texture、Frequency、径向 Centre X/Y/Radius 等归入 Advanced）。
+- **Pattern Studio**（复用 `pattern` 生成器 / 路由 `/generators/pattern`，不新增 GeneratorId）：
+  - 引擎新增 `family`（8 家族：geometric / minimal / organic / op-art / bauhaus / islamic / retro / memphis）、`preset`、`scale`、`complexity`、`tile` 字段，旧字段与默认值保留；`family: "geometric"` 走原 6 风格渲染器（旧测试与旧风格预设字节兼容），新 7 家族各有独立渲染器；每家族绘制到 2×2 单元 `<pattern>` 实现天然无缝，`rotation` 用 `patternTransform`，`tile: true` 输出单个方形 tile。
+  - 24 套策展图案预设（每家族 3 套，含名称/描述/seed/色板/完整配置）与 12 套 `PATTERN_PALETTES`；预设缩略图由引擎实时生成 240×160 SVG。
+  - 编辑器：家族选择（4 列）、预设卡片（3 列缩略图）、几何家族的 Shape 选择、Scale/Density/Spacing 主参数，Rotation/Complexity/Seamless tile 入 Advanced；调色板选择器 `PalettePicker`；Randomize 保留家族与预设、Reset 回预设默认、seed 可复现。
+  - 导出：`src/lib/editor/export.ts` 提供 `svgToBlob`、`downloadBlob`、`svgToPngBlob`（浏览器内 Blob → Image → canvas → PNG，无外部服务）。
+  - 首页卡片与 `/generators` 文案更新为 Pattern Studio，首页缩略图改为实际引擎生成的 Memphis “Confetti Club” 图案；`/showcase` 继续使用 6 风格 × pattern。
+- 测试从 241 增至 **321 项**（16 个文件）：新增 `pattern-studio.test.ts`（71，引擎）、`pattern-studio.test.tsx`（9，编辑器 jsdom）。
+- 已执行 `pnpm format` + `pnpm check`（typecheck / eslint / prettier check / 321 tests）、`pnpm build`（31 页）、Chromium 1440/390 等视口的端到端 QA（含真实 SVG/PNG 下载、复制、其它三个生成器回归、首页链接跳转、`/generators`、`/showcase`）。
+
 ---
 
 ## 4. 目录结构速览
@@ -132,16 +149,17 @@
     │       ├── generator-editor.tsx   # 编辑器外壳：预览/源码/操作/Controls
     │       ├── style-picker.tsx       # 6 风格选择器（Task 5）
     │       ├── controls.tsx           # 共享控件（RangeControl、ColorListControl、SegmentedControl、Switch 等）
-    │       ├── canvas-controls.tsx    # 宽高、预设、seed、background
-    │       ├── blob-controls.tsx      # Blob 参数 + Grain texture（Task 5）
-    │       ├── wave-controls.tsx
-    │       ├── gradient-controls.tsx
-    │       ├── pattern-controls.tsx
-    │       └── __tests__/generator-editor.test.tsx
+    │       ├── canvas-controls.tsx    # BackgroundControl / CanvasSizeControl / SeedControl（+ CanvasControls 组合导出）
+    │       ├── blob-controls.tsx      # BlobControls + BlobAdvancedControls（Grain texture）
+    │       ├── wave-controls.tsx      # WaveControls + WaveAdvancedControls（Frequency）
+    │       ├── gradient-controls.tsx  # GradientColorsControls / GradientControls / GradientAdvancedControls
+    │       ├── pattern-controls.tsx   # PatternControls（家族/预设/调色板外的参数）+ PatternAdvancedControls
+    │       └── __tests__/             # generator-editor.test.tsx（28）、pattern-studio.test.tsx（9）
     ├── config/                 # site.ts, navigation.ts, generators.ts（Zod 校验）
     ├── engine/                 # 纯 TS 生成引擎，详见第 5 节
     ├── lib/
-    │   ├── editor/config.ts    # 编辑器默认值/随机化/风格预设应用
+    │   ├── editor/config.ts    # 编辑器默认值/随机化/风格预设应用/Pattern 预设应用与重置
+    │   ├── editor/export.ts    # SVG/PNG Blob 生成与下载（Task 6）
     │   ├── showcase.ts         # Showcase 数据构建（Task 5）
     │   ├── metadata.ts         # createMetadata()
     │   └── utils.ts            # cn()
@@ -198,14 +216,30 @@
 
 每个生成器目录为 `schema.ts + generator.ts + index.ts`；`schema` 都有 `style: styleSchema.default("minimal")`。
 
-| 生成器       | 可配置项                                                                                                            | 风格化要点（`style` 分派）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ------------ | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Blob**     | `complexity` 3–16、`contrast` 0–1、`scale` 0.2–1、`colors` 1–4、`texture` boolean（默认 false）、`style`            | `layerPath()` 近均匀角度 + 2/3/5 谐波调制 + Catmull-Rom 闭合曲线生成有机轮廓；Minimal 单路径/多色才用线性渐变（保留旧结构）；Vibrant 光晕底、强调层、模糊投影、白描边、高光、虚线环、点、星芒；Futuristic 深底网格、轨道、发光滤镜、内轮廓、扫描线；Organic 水彩径向洗染、多层轮廓、叶脉线、种子点；Retro 斜纹/波点 pattern、条纹太阳（clipPath + pattern）、偏移阴影、粗墨线 `#27221f`、星芒；Luxury 金晕、金属渐变描边、衬底、投影、虚线环、金粉、星芒。可选颗粒纹理包裹整组。                                                         |
-| **Wave**     | `amplitude`、`frequency`、`layers` 1–6、`colors`、`style`                                                           | `sampleLayers()` 用 `0.7*sin(a+pA) + 0.22*sin(2a+pB) + 0.08*sin(3a+pC)` 乘每层幅度系数；每层为 `WaveLayer`（curve / crest / closed / progress 等）。Minimal 每层扁平 path 无 defs；Vibrant 径向光球、模糊、每层纵向渐变 path + `<use>` 发光副本 + 顶部高光、圆点/空心圈/星芒；Futuristic 网格、地平线渐变、星空、行星 + 光环、虚线偏移、扫描线；Organic 洗染、模糊椭圆、半透明渐变、叶形装饰、花粉、颗粒；Retro 波点、条纹太阳、墨线 `#241f1c`、墨影、云线、高光、星芒；Luxury 金晕、金属渐变、双金线、金粉、星芒。                      |
-| **Gradient** | `type` linear/radial、`angle` 0–360°（0° = 左→右）、`stops` 2–8 且 offset 严格递增、`cx/cy/radius`（径向）、`style` | `linearEndpoints()` 保留旧几何行为；主渐变用 userSpaceOnUse 绝对坐标。Minimal 单主渐变定义 + 全屏 rect（保留 `gradient-fill-` id 前缀与旧结构）；Vibrant 基础 rect + 5 个模糊大色斑（轻量 mesh）+ 玻璃环/白点 + 颗粒；Futuristic 主渐变 + 5 层径向 mesh 光斑 + 暗角 + 网格 + 发光核心环/虚线轨道 + 星点 + 扫描线；Organic 径向洗染 + 流动曲线 + 柔化 + 颗粒；Retro 波点 + 条纹太阳 + 四条色带 + 星芒 + 颗粒；Luxury 金色高光 + 暗角 + 斜向光泽 + Art-deco 放射细线 + 双线内嵌金框 + 金粉 + 星芒。                                        |
-| **Pattern**  | `shape`（circle/square/triangle/diamond/hexagon）、`spacing`、`density` 0.1–1、`rotation` 0–360°、`colors`、`style` | 2×2 单元 tile，无缝平铺。Minimal 每格纯色随机 shape（保持旧结构：4 shapes/cell、无额外装饰、rotation=0 无 transform、密度半径公式）；Vibrant 白纱、对角细线、渐变 shape + 描边、旋转点缀 + 径向高光/颗粒；Futuristic 十字准线、HUD 虚线环、发光 shape、角标、外部网格/扫描线/暗角/HUD 括号/星点；Organic 白纱、藤蔓曲线、径向渐变 shape、种子点、水彩洗染 + 颗粒；Retro 斜纹带、墨色偏移阴影、粗墨线 shape、星芒、波点 + 颗粒；Luxury 对角金线、外圈细金线、金属渐变 shape、内层线框、旋转小菱形金点、暗角/金晕、双线金框、金粉 + 颗粒。 |
+| 生成器       | 可配置项                                                                                                                                                                                            | 风格化要点（`style` 分派）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Blob**     | `complexity` 3–16、`contrast` 0–1、`scale` 0.2–1、`colors` 1–4、`texture` boolean（默认 false）、`style`                                                                                            | `layerPath()` 近均匀角度 + 2/3/5 谐波调制 + Catmull-Rom 闭合曲线生成有机轮廓；Minimal 单路径/多色才用线性渐变（保留旧结构）；Vibrant 光晕底、强调层、模糊投影、白描边、高光、虚线环、点、星芒；Futuristic 深底网格、轨道、发光滤镜、内轮廓、扫描线；Organic 水彩径向洗染、多层轮廓、叶脉线、种子点；Retro 斜纹/波点 pattern、条纹太阳（clipPath + pattern）、偏移阴影、粗墨线 `#27221f`、星芒；Luxury 金晕、金属渐变描边、衬底、投影、虚线环、金粉、星芒。可选颗粒纹理包裹整组。                                                                                                                                                                                                                                        |
+| **Wave**     | `amplitude`、`frequency`、`layers` 1–6、`colors`、`style`                                                                                                                                           | `sampleLayers()` 用 `0.7*sin(a+pA) + 0.22*sin(2a+pB) + 0.08*sin(3a+pC)` 乘每层幅度系数；每层为 `WaveLayer`（curve / crest / closed / progress 等）。Minimal 每层扁平 path 无 defs；Vibrant 径向光球、模糊、每层纵向渐变 path + `<use>` 发光副本 + 顶部高光、圆点/空心圈/星芒；Futuristic 网格、地平线渐变、星空、行星 + 光环、虚线偏移、扫描线；Organic 洗染、模糊椭圆、半透明渐变、叶形装饰、花粉、颗粒；Retro 波点、条纹太阳、墨线 `#241f1c`、墨影、云线、高光、星芒；Luxury 金晕、金属渐变、双金线、金粉、星芒。                                                                                                                                                                                                     |
+| **Gradient** | `type` linear/radial、`angle` 0–360°（0° = 左→右）、`stops` 2–8 且 offset 严格递增、`cx/cy/radius`（径向）、`style`                                                                                 | `linearEndpoints()` 保留旧几何行为；主渐变用 userSpaceOnUse 绝对坐标。Minimal 单主渐变定义 + 全屏 rect（保留 `gradient-fill-` id 前缀与旧结构）；Vibrant 基础 rect + 5 个模糊大色斑（轻量 mesh）+ 玻璃环/白点 + 颗粒；Futuristic 主渐变 + 5 层径向 mesh 光斑 + 暗角 + 网格 + 发光核心环/虚线轨道 + 星点 + 扫描线；Organic 径向洗染 + 流动曲线 + 柔化 + 颗粒；Retro 波点 + 条纹太阳 + 四条色带 + 星芒 + 颗粒；Luxury 金色高光 + 暗角 + 斜向光泽 + Art-deco 放射细线 + 双线内嵌金框 + 金粉 + 星芒。                                                                                                                                                                                                                       |
+| **Pattern**  | `family`（8 家族，见 5.4）、`preset`、`scale` 0.5–2、`complexity` 1–10、`tile`、`shape`（circle/square/triangle/diamond/hexagon）、`spacing`、`density` 0.1–1、`rotation` 0–360°、`colors`、`style` | 2×2 单元 tile，无缝平铺。`family: "geometric"` 使用原 6 风格渲染（下列描述仅适用于 geometric；`scale` 乘到 spacing，`complexity` 以 `1 + (complexity-5)*0.025` 微调 density，默认复杂度 5 时字节不变）。Minimal 每格纯色随机 shape（保持旧结构：4 shapes/cell、无额外装饰、rotation=0 无 transform、密度半径公式）；Vibrant 白纱、对角细线、渐变 shape + 描边、旋转点缀 + 径向高光/颗粒；Futuristic 十字准线、HUD 虚线环、发光 shape、角标、外部网格/扫描线/暗角/HUD 括号/星点；Organic 白纱、藤蔓曲线、径向渐变 shape、种子点、水彩洗染 + 颗粒；Retro 斜纹带、墨色偏移阴影、粗墨线 shape、星芒、波点 + 颗粒；Luxury 对角金线、外圈细金线、金属渐变 shape、内层线框、旋转小菱形金点、暗角/金晕、双线金框、金粉 + 颗粒。 |
 
 各生成器标题仍为 `SVG Studio ${Name} — seed ${seed}`；具体实现见各 `generator.ts`。
+
+### 5.4 Pattern Studio（Task 6 新增，`src/engine/pattern/`）
+
+- `schema.ts`：`PATTERN_FAMILIES = ["geometric","minimal","organic","op-art","bauhaus","islamic","retro","memphis"]`；`patternConfigSchema` 新增 `family`（默认 `"geometric"`）、`preset?`、`scale`（0.5–2，默认 1）、`complexity`（1–10 默认 5）、`tile`（默认 false）；原 `style/shape/spacing/density/rotation/colors` 全部保留。
+- `families.ts`：`patternGeometry(config)` → `pitch = spacing * scale`、`tileSize = pitch * 2`；`renderFamilyLayers(config, random, suffix)` 分派 7 个新家族渲染器（不落 `random` 之外的不确定源）：
+  - `minimal`：同心细线圆环 + 中心点 + 角点小菱形；
+  - `organic`：radialGradient 渐变 pebble（Catmull-Rom 闭合）+ 相位连续的正弦藤蔓 + 种子点；
+  - `op-art`：每格以交替对角为圆心画渐变半径的 1/4 圆盘同心扇形（欧普干涉）；
+  - `bauhaus`：每格 6 种模件随机之一（1/4 圆+矩形、双三角+环、太阳+色块、圆+拱、竖杠+方块、层层 1/4 圆）；
+  - `islamic`：girih 骨架线、角点菱形、八边形 + 叠方八角星 + 半透明内芯；
+  - `retro`：彩虹扇贝 1/4 圆弧 + 雏菊；
+  - `memphis`：每格 1–4 个旋转模件（squiggle / zigzag / ring+dot / triangle / plus / confetti trio），位置夹紧到安全边距。
+  - 公共工具：`patternOpen`（rotation≠0 时 `patternTransform="rotate(deg cx cy)"`）、`tileMarkup`、`tileRectMarkup`、`expandPalette`、`darkestOf`、`polygonPoints`、`quarterWedge`、`quarterArc`。元素 id 前缀 `pattern-${family}-tile-${suffix}`（geometric 仍为 `pattern-tile-${suffix}`）。
+- `presets.ts`：`PATTERN_FAMILY_INFO`（名称/描述/色板/swatches）、`PATTERN_FAMILY_LIST`、`PATTERN_PALETTES`（12 套）、`PATTERN_PRESETS`（24 套，每家族 3 套）、`getPatternPreset(id)`、`getPatternPresetsByFamily(family)`、`patternPresetToConfig(preset, overrides?)`（返回独立配置，`preset` 设为预设 id，`seed` 可覆盖）。
+- `generator.ts`：`renderPattern` 计算 `suffix = seedSuffix(`${seed}:${style}:${family}:${width}x${height}:pattern`)` 与 `createRandom(`pattern:${seed}:${style}:${family}`)`；`family === "geometric"` 走旧渲染（paintsBackground 逻辑不变）；其余调 `renderFamilyLayers`；`tile: true` 时输出 `size × size` 单 tile SVG（含背景 rect，如启用），否则正常整幅画布。`patternGenerator.name = "Pattern Studio"`。
+- 旧 `pattern.test.ts` / `styles.test.ts` / `presets.ts`（为 6 个旧 pattern 风格预设补 `family: "geometric"`、`scale: 1`、`complexity: 5`、`tile: false`）全部保持通过。
 
 ---
 
@@ -224,10 +258,12 @@
   - `parseGeneratorConfig(id, input)`：Zod 校验入口。
   - `createSeed(length = 6)`：crypto 随机（降级 Math.random）。
   - `pickUnusedColor(colors)`、`randomizeConfig(id, current, seed?)`：
-    - 保留 `current.style`、宽高、background；
+    - 保留 `current.style`、宽高、background（Pattern 还保留 `family` 与 `preset`）；
     - 颜色从 `STYLE_PALETTE_POOLS[current.style]` 抽取；
-    - 参数范围：blob complexity 4–10 / contrast 0.3–0.86 / scale 0.58–0.94；wave layers 2–5 / frequency 1–4.5 / amplitude 随高度；gradient 随机 type/angle/stops；pattern spacing 9–19×4 / density 0.35–0.85 / rotation 15° 步进；
+    - 参数范围：blob complexity 4–10 / contrast 0.3–0.86 / scale 0.58–0.94；wave layers 2–5 / frequency 1–4.5 / amplitude 随高度；gradient 随机 type/angle/stops；pattern spacing 9–19×4 / density 0.35–0.85 / rotation 15° 步进 / scale 0.9–1.2 / complexity 3–8（Task 6）；
     - 同 `seed` 结果确定。
+  - `applyPatternPreset(current, presetId)`（Task 6）：查找 `getPatternPreset`，套用 `patternPresetToConfig(preset, { width, height })`（含 seed、family、preset id）保持当前画布尺寸，校验失败/未知 id 返回 `null`。
+  - `resetPatternConfig(current)`（Task 6）：当前有 `preset` 时回到该预设默认（含画布）；否则 `createDefaultConfig("pattern", current.style)`。
 
 ### 6.2 Store `src/store/editor-store.ts`
 
@@ -235,27 +271,31 @@
 
 - `configs: { blob, wave, gradient, pattern }`（各自独立 slice）
 - `updateConfig(id, patch)`：合并 patch 后经 Zod 校验；失败返回原 state。
-- `setStyle(id, style)`：调用 `applyStylePreset(id, style, current)`，保留画布与 seed。
-- `randomize(id)`：`randomizeConfig(id, current)`（保留当前风格）。
-- `reset(id)`：`createDefaultConfig(id, current.style)`（恢复当前风格默认，不是初始风格）。
+- `setStyle(id, style)`：调用 `applyStylePreset(id, style, current)`，保留画布与 seed（注意：对 Pattern 会套用该风格的旧 pattern 预设，即 `family: "geometric"`，并清空图案预设 id）。
+- `applyPatternPreset(presetId)`（Task 6）：调 `applyPatternPreset(configs.pattern, presetId)`，未知 id 时返回原 state。
+- `randomize(id)`：`randomizeConfig(id, current)`（保留当前风格；Pattern 额外保留 family 与 preset id）。
+- `reset(id)`：`id === "pattern"` 时调 `resetPatternConfig`（有预设回预设默认），其余 `createDefaultConfig(id, current.style)`。
 - `resetAll()`：回到初始 vibrant 默认配置。
 - 每个 slice 所有修改都经各自生成器 schema，非法输入不会进 store。
 
 ### 6.3 编辑器 UI
 
-- `src/components/editor/generator-editor.tsx`（client component）
+- `src/components/editor/generator-editor.tsx`（client component，仍是唯一编辑器外壳）
   - 通过 `useEditorStore` 读取当前 config；`useMemo` 调用 `generateSvg(id, config)` 实时生成。
-  - 布局：左侧预览区（`data-testid="generator-preview"` 内 `dangerouslySetInnerHTML` SVG，注意引擎已做 XML 转义）+ 源码卡（`data-testid="svg-output"`）+ Copy SVG / Download 按钮；右侧 Controls 卡。
-  - 顶部操作：Randomize（`Dices`）、Reset（`RotateCcw`）。
-  - 预览下方 badges：当前风格名（`getStyleInfo(config.style).name`）、`width × height`、`seed`。
-  - Controls 顺序：`StylePicker` → Separator → `CanvasControls` → 生成器专用 controls。
-  - 文件名 `${id}-${safeFileSeed(seed)}.svg`；复制支持 `navigator.clipboard` 和 fallback `execCommand`。
-- `src/components/editor/style-picker.tsx`（Task 5 新增）
-  - `ControlSection title="Style"`，`role="group" aria-label="Style"` 内 3 列网格 6 个按钮；按钮 `aria-pressed`、标题/描述来自 `STYLES`；点击调用 `setStyle(generatorId, style)`；下方显示当前风格 description、右上角风格名。
-  - 测试用 `screen.getByRole("group", { name: "Style" })` 与按钮无障碍名 `Minimal`/`Vibrant`/… 定位。
-- `src/components/editor/blob-controls.tsx`：颜色列表、Complexity/Contrast/Scale 滑块，外加 **Finish → Grain texture** 开关（`Switch`，`aria-labelledby="blob-texture-label"`）。
-- 其余专用 controls 保留原有控制项（Wave：Amplitude/Frequency/Layers；Gradient：type 分段、Angle、stops 列表与位置/颜色、径向 cx/cy/radius；Pattern：shape picker、Spacing/Density/Rotation、颜色列表）。
-- 共享控件位于 `controls.tsx`：`RangeControl`、`NumberField`、`SegmentedControl`、`Switch`、`ColorField`、`ColorListControl`、`ShapePicker`、`ControlSection` 等；数值输入采用本地草稿，blur 时 clamp 并提交。
+  - 布局：`grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_356px] xl:grid-cols-[minmax(0,1fr)_384px]`；左侧一张预览卡（预览高度 `h-[320px] sm:h-[440px] lg:h-[540px] xl:h-[600px]`），右侧控制卡 `lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto`。
+  - 视图：`view: "preview" | "code"`，默认 `preview`；tablist `aria-label="Editor view"` 两个 tab（`Preview` / `Code`）与对应 tabpanel（`hidden` 切换，不卸载）；`data-testid="generator-preview"`、`data-testid="svg-output"`、`data-testid="generator-preview"` 保持不变。
+  - 顶部操作：Randomize（`Dices`）、Reset（`RotateCcw`）在预览卡头部；tab 行右侧：Copy SVG、Download SVG、Download PNG（导出中显示 "Exporting PNG…"，失败显示 `role="alert"` 文案并保留 SVG 下载）。
+  - 预览下方 badges：风格名、Pattern 的家族名（`{Family} family`）、`Preset · {preset name}`（有 preset 时）、实际输出 `width × height`、seed；右侧提示 `Updates as you edit` 或 tile 模式的 `Seamless tile output`。
+  - Controls 顺序（`<Separator />` 分隔）：`StylePicker` → Colours（`ColorListControl`；pattern 追加 Palettes `PalettePicker`）或 `GradientColorsControls` → `BackgroundControl` → `CanvasSizeControl` → 主参数（`BlobControls` / `WaveControls` / `GradientControls` / `PatternControls`）→ `AdvancedSection`（`BlobAdvancedControls` / `WaveAdvancedControls` / `GradientAdvancedControls` / `PatternAdvancedControls`）→ `SeedControl`。
+  - 文件名 `${id}-${fileSeed}.svg` / `.png`；复制支持 `navigator.clipboard` 和 fallback `execCommand`。
+- `src/components/editor/style-picker.tsx`（Task 5）：`ControlSection title="Style"`，`role="group" aria-label="Style"` 3 列 6 按钮，`aria-pressed`；点击 `setStyle(generatorId, style)`。
+- `src/components/editor/controls.tsx`（Task 6 扩展）：`ControlSection`、`RangeControl`、`NumberField`、`SegmentedControl`、`Switch`、`ColorField`、`ColorListControl`（色块 `size-8 rounded-[10px]`、移除按钮 `size-7`）、`ShapePicker`、`PalettePicker`（3 列色条，`role="group" aria-label="Colour palettes"`，按钮 `aria-label={name}` + `aria-pressed`）、`AdvancedSection`（`<details open>` + summary）。
+- `canvas-controls.tsx`：`BackgroundControl`（switch "Background" + ColorField "Background colour"）、`CanvasSizeControl`（presets + Width/Height）、`SeedControl`；保留 `CanvasControls` 组合导出。
+- `blob-controls.tsx`：`BlobControls`（Complexity/Contrast/Scale）+ `BlobAdvancedControls`（Grain texture，`aria-labelledby="blob-texture-label"`）。
+- `wave-controls.tsx`：`WaveControls`（Layers/Amplitude）+ `WaveAdvancedControls`（Frequency）。
+- `gradient-controls.tsx`：`GradientColorsControls`（stops 增删改）+ `GradientControls`（type + linear Angle）+ `GradientAdvancedControls`（radial 时 Centre X/Y/Radius）。
+- `pattern-controls.tsx`（Task 6 重写）：`PatternControls` = 家族（4 列，`aria-label="Pattern family"`）→ 预设（3 列缩略图，`aria-label="Pattern presets"`，每按钮 `aria-label={preset.name}`，内嵌 `generateSvg` 240×160 SVG）→ Pattern（仅 geometric 家族显示 ShapePicker；Scale / Density / Spacing）。`handleFamilyChange`：点击其它家族套用该家族首个预设；点击当前家族且尚无 preset 时也套用首个预设（已有 preset 则不重置用户微调）。`PatternAdvancedControls` = Rotation / Complexity / Seamless tile（switch，`aria-labelledby="pattern-tile-label"`）。
+- `src/lib/editor/export.ts`（Task 6 新增）：`svgToBlob(svg)`、`downloadBlob(blob, filename)`、`svgToPngBlob(svg, width, height)`（Blob URL/data URL → `Image` → `<canvas>` → `canvas.toBlob`，失败 reject）。
 
 ---
 
@@ -274,19 +314,21 @@
 - 导航接入：
   - `src/config/navigation.ts`：Explore 下拉新增 `{ label: "Showcase", href: "/showcase", description: "Every generator in six styles" }`；Footer Product 新增 `{ label: "Showcase", href: "/showcase" }`。
   - `src/app/sitemap.ts`：staticRoutes 加入 `/showcase`，priority 0.8。
-  - `src/app/generators/page.tsx` 已显示 `${availableCount} available`（4 available）。
+  - `src/app/generators/page.tsx` 已显示 `${availableCount} available`（4 available）；Task 6 起 pattern 标题为 "Pattern Studio"，描述含 SVG/PNG 导出与无缝图案。
+  - Task 6 未改 Showcase 结构：pattern section 仍是 `geometric` 家族 × 6 个旧风格 × 3 seeds（id 为 `pattern-tile-*`）。首页 `GeneratorShowcase` 的 pattern 卡片缩略图改为实际引擎生成的 Memphis `confetti-club` 图案（`GeneratorPreview` 中 `PatternPreview` 实时调用 `generateSvg`）。
 
 ---
 
 ## 8. 测试体系与最近验证记录
 
-### 8.1 测试文件（14 个文件，241 项，全部通过）
+### 8.1 测试文件（16 个文件，321 项，全部通过）
 
-引擎层 9 个文件 152 项：
+引擎层 10 个文件 223 项：
 
 - `src/engine/__tests__/engine.test.ts`（29）
 - `src/engine/__tests__/validation.test.ts`（29）
 - `src/engine/__tests__/styles.test.ts`（25，Task 5 新增）
+- `src/engine/__tests__/pattern-studio.test.ts`（71，Task 6 新增：8 家族合法性/确定性/互异、seed/palette/背景透明/scale/spacing/density/rotation/complexity/tile、24 预设与 12 调色板）
 - `src/engine/__tests__/pattern.test.ts`（13）
 - `src/engine/__tests__/random.test.ts`（12）
 - `src/engine/__tests__/blob.test.ts`（11）
@@ -295,11 +337,12 @@
 - `src/engine/__tests__/svg.test.ts`（11）
 - 辅助：`src/engine/__tests__/helpers.ts`（`findXmlProblems`、`expectValidSvg`、`pathNumbers`、`pathPoints`）
 
-编辑器 / store / Showcase 5 个文件 89 项：
+编辑器 / store / Showcase 6 个文件 98 项：
 
 - `src/lib/editor/__tests__/config.test.ts`（29）
 - `src/lib/editor/__tests__/style-presets.test.ts`（18，Task 5 新增）
 - `src/components/editor/__tests__/generator-editor.test.tsx`（28；jsdom，文件首行 `// @vitest-environment jsdom` + `@testing-library/jest-dom/vitest`）
+- `src/components/editor/__tests__/pattern-studio.test.tsx`（9，Task 6 新增；jsdom，mock `@/lib/editor/export`：默认 Preview tab / Code 切换、控件标题顺序、8 家族逐一检查、预设切换保画布、调色板与颜色编辑、透明背景、Randomize/Reset、seed 复现、tile 与高级参数、PNG 导出调用）
 - `src/store/__tests__/editor-store.test.ts`（10）
 - `src/lib/__tests__/showcase.test.ts`（4）
 
@@ -317,16 +360,20 @@ Task 5 新增测试覆盖：
 - Showcase 数据覆盖 4×6、每卡 3 例均合法且确定；
 - UI 风格选择器切换（保留宽高/seed、`aria-pressed`、输出同步）、Randomize 保留风格、Reset 恢复当前风格 preset、Blob Grain texture 开关。
 
-### 8.2 最近一次验证（2026-12-26 00:37 左右）
+### 8.2 最近一次验证（Task 6，2026-12-26 20:30 左右）
 
-- `pnpm check`：通过（`tsc --noEmit`、ESLint、Prettier check、Vitest 14 files / 241 tests passed）。
-- `pnpm build`：通过（Next 16.5.3 静态导出 31 个页面，包含 `/showcase`）。
-- `pnpm export:offline`：通过，`offline/` 生成并完成 28 个 HTML 相对化。
-- 浏览器 QA（Python Playwright + `/usr/bin/chromium`，本地 `http.server` 预览 `out/`）：
-  - 桌面 1440×1000 与移动 390×844：`/showcase/`、四个编辑器均无横向溢出（`scrollWidth - clientWidth = 0`），无 console error / pageerror。
-  - 生成并人工查看了 24 张“生成器 × 风格”编辑器预览截图（4 张对比 sheet）与 showcase 页面截图；视觉正常。
-  - 在线重新发布并验证：`/showcase/` 200、`/generators/blob/` 200，首页含 `/showcase/` 链接。
-- 注意：验证用本地静态服务器已关闭；QA 截图与脚本在 `/root/.codebuddy/artifact/2f8a7d30-9c21-4f0b-1da5-cb19f7766000/`（会话临时产物，非项目源码）。
+- `pnpm format` + `pnpm check`：通过（`next typegen`、`tsc --noEmit`、ESLint、Prettier check、Vitest **16 files / 321 tests passed**）。
+- `pnpm build`：通过（Next 16.5.3 静态导出 31 个页面，含 `/generators/pattern`、`/showcase`）。
+- 浏览器端到端 QA（Python Playwright + `/usr/bin/chromium --no-sandbox`，`python3 -m http.server 4173 -d out`，验证后已停服；截图/脚本在 `/root/.codebuddy/artifact/2f8a7d30-9c21-4f0b-1da7-6c7d6677a000/qa/`，非项目源码）：
+  - 默认 Preview tab 选中、Code 面板隐藏且切换正常；桌面 1440 无横向溢出、无 console/pageerror。
+  - 8 家族逐一点击均自动套用首个预设（Prism Grid / Quiet Arcs / Meadow Vine / Vortex / Dessau / Girih Gold / Groovy Sun / Confetti Club），输出均合法且 8 份 SVG 互异（1.3k–5.8k 字符、id 唯一、`url(#…)` 全解析、无 NaN/undefined）。
+  - Memphis 预设切换（Squiggle Pop）更新输出与徽章；Colour palettes 共 12 个，Neon Circuit 生效；单色编辑为 `#ff3366` 写入输出；Background 开关切换透明（SVG 内容变化且 `aria-checked=false`）。
+  - Randomize 保留 Memphis 家族并生成合法 SVG；Seed 输入 `repro-seed-42`→改 `other-seed`→改回，输出字节完全一致；Reset 回预设默认（seed `squiggle-pop`）。
+  - Advanced：Rotation 90 写入 `patternTransform="rotate(90 96 96)"`；Complexity 9 合法（Memphis 模件数在 complexity≥6 后饱和为 4）；Seamless tile 输出 208×208 方形单 tile，徽章显示 208×208 且提示 "Seamless tile output"。
+  - 导出：Download SVG → `pattern-squiggle-pop.svg`（3966 字符，合法）；Download PNG → `pattern-squiggle-pop.png`（94 KB，PNG 签名正确，人工确认是实际渲染的图案）；Copy SVG → 按钮变 "Copied"，剪贴板内容与输出一致。
+  - 响应式矩阵（390/375/768/1024/1280/1440/1920）：横向溢出均为 0；<1024 预览在上、控件在下（stacked）；≥1024 并排且 1440 时预览内容宽 724px。
+  - 其它生成器回归：blob / wave / gradient 默认 Preview、Code 切换正常，桌面与 390 移动无溢出、无报错，均有 Download PNG。
+  - 页面：`/generators/` 与 `/` 均提及 Pattern Studio 且无报错；首页卡片缩略图为真实引擎生成的 `pattern-memphis-tile-*` 图案，链接 `/generators/pattern/` 可正常跳转；`/showcase/` pattern section 6 张卡片、主预览 id 为 `pattern-tile-*` 且全部合法。
 
 ---
 
@@ -342,7 +389,7 @@ pnpm lint             # eslint .
 pnpm lint:fix
 pnpm format           # prettier --write .
 pnpm format:check
-pnpm test             # vitest run（241 tests）
+pnpm test             # vitest run（321 tests）
 pnpm test:watch
 pnpm check            # typegen + tsc + eslint + prettier --check + vitest
 pnpm build            # 静态导出到 out/
@@ -392,13 +439,13 @@ node /root/.codebuddy/skills/sites/scripts/publish.js \
 
 - 首页、生成器索引、四个生成器编辑器、风格系统与 24 套预设、Showcase、离线包、在线发布。
 - 所有 31 个静态路由可构建（其中 `/generators/[slug]` 的 available 为 blob/gradient/pattern/wave；planned 生成器仍为占位：grid/icon/chart/illustration；其余模板、gallery、pricing、docs、blog、guides、faq、about、contact、brand、changelog、legal 页面均为早期占位）。
-- 本次交接时没有待修复错误，也没有未提交的半成品改动。
+- 本次交接时没有待修复错误，也没有未提交的半成品改动（Task 6 改动已在工作区，尚未 git commit/push）。
 
 ### 尚未做 / 可考虑（并非已批准范围，新对话需先确认）
 
 - 其余生成器（Grid & Dots、Icon Set Builder、Chart Primitives、Abstract Shapes）的引擎与编辑器。
 - 真正的 Templates / Gallery / Docs / Pricing 等功能页（目前占位）。
-- 分享 URL / 从链接恢复配置、导出 PNG/CSS/React 组件等已有 README “plannedFeatures” 提及的方向。
+- 分享 URL / 从链接恢复配置、CSS/React 组件导出等已有 README “plannedFeatures” 提及的方向（PNG 导出已在 Task 6 实现，但目前导出的是整幅画布/单 tile 的 SVG 栅格化）。
 - Showcase 体积优化（如 72 张内联 SVG 的 1.1 MB HTML / 185 KB gzip 若成为问题）。
 - 深色模式（当前设计明确 light-only，README 已说明）。
 
@@ -418,35 +465,41 @@ node /root/.codebuddy/skills/sites/scripts/publish.js \
 7. **生成引擎纯净性**：`src/engine` 不要引入 React/Next/浏览器 API、不要用 `Math.random`/`Date.now`；需要随机一律走 `createRandom(seed)`；需要唯一输出 id 一律用 `seedSuffix`/风格后缀机制。
 8. **Showcase 生成 72 张 SVG**：构建时同步渲染，单测 `showcase.test.ts` 会重复生成多次；新增风格或修改预设时注意测试耗时仍在可接受范围（当前整套测试约 2–3 秒）。
 9. **不要提交 `out/`、`offline/`、`.next/` 之外多余临时脚本到 `src/`**；项目没有把 QA 脚本放进仓库（脚本在 artifact 目录）。改完交付前先删临时文件/确认只留交付物。
-10. **交接文档自身不在构建路径**（`HANDOFF.md` 位于项目根，非 `src`）；不影响 Next 构建与 Prettier（若 `pnpm format` 会格式化 md，属正常）。
+10. **Pattern Studio 与旧行为兼容**：`family` 默认 `"geometric"`，走原 6 风格渲染器；新家族不读取 `style` 的视觉分支（但仍保留该字段用于校验/幂等）。`setStyle()`（切换顶部 Style）会把任意 Pattern 家族重置为对应风格的 `geometric` 预设并清掉 `preset` id——这是为复用现有 store/风格系统的已知取舍，若要保留家族需改 `setStyle` 或 UI 在 Pattern 上隐藏风格选择器，改前先与用户确认。
+11. **Pattern 预设与缩略图**：预设缩略图在 `PatternControls` 内用 `useMemo` 实时 `generateSvg("pattern", patternPresetToConfig(preset, { width:240, height:160, tile:false }))`，切换家族才重算；`aria-label` 用预设名（如 `Confetti Club`），测试用 `getByRole("group", { name: "Pattern presets" })`。家族按钮无障碍名见 `PATTERN_FAMILY_INFO[*].name`（`Islamic Geometry` 带空格）。
+12. **PNG 导出**：`svgToPngBlob` 依赖浏览器 `Image` + `<canvas>` + `canvas.toBlob`，只在浏览器可用；jsdom 测试通过 `vi.mock("@/lib/editor/export")` 验证调用参数，真实栅格化仅在 Chromium QA 验证过。`file://` 离线模式下 Blob URL 可用性未单独测试；导出失败会显示 inline `role="alert"`，不会破坏 SVG 下载。
+13. **编辑器测试细节**：`generator-editor.test.tsx` 的旧断言仍依赖 `data-testid="svg-output"` 在默认 Preview 视图下可读取（Code panel 用 `hidden` 而非卸载）、`getByRole("heading", { name: "Live preview" })` / `"Controls"`、`slider` 名称与 `responsive` 文本；新 `AdvancedSection` 为 `<details open>`，高级滑块/开关在 DOM 中可见（jsdom 下不受折叠影响）。`RangeControl` 的 range input 在真实浏览器被自定义样式隐藏，Playwright 操作时用带 `value` 后缀的 number input（`getByLabel("Rotation value")`）或 `fireEvent.change`。
+14. **交接文档自身不在构建路径**（`HANDOFF.md` 位于项目根，非 `src`）；不影响 Next 构建与 Prettier（若 `pnpm format` 会格式化 md，属正常）。
 
 ---
 
 ## 12. 关键文件快速索引
 
-| 想看什么                          | 文件                                                                         |
-| --------------------------------- | ---------------------------------------------------------------------------- |
-| 整体说明、设计 tokens、命令       | `README.md`                                                                  |
-| 引擎公共 API / 导出               | `src/engine/index.ts`                                                        |
-| 类型与生成器契约                  | `src/engine/types.ts`                                                        |
-| 6 风格定义与元数据                | `src/engine/styles.ts`                                                       |
-| 24 套预设 / 配色池                | `src/engine/presets.ts`                                                      |
-| 共享 SVG 渐变/滤镜/纹理           | `src/engine/style-kit.ts`                                                    |
-| 颜色工具                          | `src/engine/color.ts`                                                        |
-| 种子随机                          | `src/engine/random.ts`                                                       |
-| Blob 渲染                         | `src/engine/blob/generator.ts` + `schema.ts`                                 |
-| Wave 渲染                         | `src/engine/wave/generator.ts` + `schema.ts`                                 |
-| Gradient 渲染                     | `src/engine/gradient/generator.ts` + `schema.ts`                             |
-| Pattern 渲染                      | `src/engine/pattern/generator.ts` + `schema.ts`                              |
-| 编辑器默认值 / 风格切换 / 随机化  | `src/lib/editor/config.ts`                                                   |
-| 编辑器 store                      | `src/store/editor-store.ts`                                                  |
-| 编辑器外壳                        | `src/components/editor/generator-editor.tsx`                                 |
-| 风格选择器                        | `src/components/editor/style-picker.tsx`                                     |
-| Blob 纹理开关                     | `src/components/editor/blob-controls.tsx`                                    |
-| Showcase 数据 / 页面              | `src/lib/showcase.ts`、`src/app/showcase/page.tsx`                           |
-| 导航 / sitemap / 生成器注册表     | `src/config/navigation.ts`、`src/app/sitemap.ts`、`src/config/generators.ts` |
-| 测试辅助（SVG 合法性与 XML 检查） | `src/engine/__tests__/helpers.ts`                                            |
-| 离线脚本 / 静态服务器             | `scripts/make-offline.mjs`、`scripts/serve-static.mjs`                       |
+| 想看什么                                        | 文件                                                                                                     |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 整体说明、设计 tokens、命令                     | `README.md`                                                                                              |
+| 引擎公共 API / 导出                             | `src/engine/index.ts`                                                                                    |
+| 类型与生成器契约                                | `src/engine/types.ts`                                                                                    |
+| 6 风格定义与元数据                              | `src/engine/styles.ts`                                                                                   |
+| 24 套预设 / 配色池                              | `src/engine/presets.ts`                                                                                  |
+| 共享 SVG 渐变/滤镜/纹理                         | `src/engine/style-kit.ts`                                                                                |
+| 颜色工具                                        | `src/engine/color.ts`                                                                                    |
+| 种子随机                                        | `src/engine/random.ts`                                                                                   |
+| Blob 渲染                                       | `src/engine/blob/generator.ts` + `schema.ts`                                                             |
+| Wave 渲染                                       | `src/engine/wave/generator.ts` + `schema.ts`                                                             |
+| Gradient 渲染                                   | `src/engine/gradient/generator.ts` + `schema.ts`                                                         |
+| Pattern 渲染 / 家族 / 预设                      | `src/engine/pattern/generator.ts`、`families.ts`、`presets.ts`、`schema.ts`                              |
+| Pattern Studio 交互测试                         | `src/engine/__tests__/pattern-studio.test.ts`、`src/components/editor/__tests__/pattern-studio.test.tsx` |
+| SVG / PNG 导出工具                              | `src/lib/editor/export.ts`                                                                               |
+| 编辑器默认值 / 风格切换 / 随机化 / Pattern 预设 | `src/lib/editor/config.ts`                                                                               |
+| 编辑器 store                                    | `src/store/editor-store.ts`                                                                              |
+| 编辑器外壳                                      | `src/components/editor/generator-editor.tsx`                                                             |
+| 风格选择器                                      | `src/components/editor/style-picker.tsx`                                                                 |
+| Blob 纹理开关                                   | `src/components/editor/blob-controls.tsx`                                                                |
+| Showcase 数据 / 页面                            | `src/lib/showcase.ts`、`src/app/showcase/page.tsx`                                                       |
+| 导航 / sitemap / 生成器注册表                   | `src/config/navigation.ts`、`src/app/sitemap.ts`、`src/config/generators.ts`                             |
+| 测试辅助（SVG 合法性与 XML 检查）               | `src/engine/__tests__/helpers.ts`                                                                        |
+| 离线脚本 / 静态服务器                           | `scripts/make-offline.mjs`、`scripts/serve-static.mjs`                                                   |
 
 ---
 

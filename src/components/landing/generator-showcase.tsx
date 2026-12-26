@@ -41,8 +41,9 @@ const featured: {
   },
   {
     slug: "pattern",
-    name: "Pattern Generator",
-    description: "Seamless, tileable patterns for fills, textures and subtle backgrounds.",
+    name: "Pattern Studio",
+    description:
+      "Eight seamless pattern families — Geometric, Organic, Op Art, Bauhaus, Memphis and more — with curated presets.",
     category: "Patterns",
     accent: "coral",
   },

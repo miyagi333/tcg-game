@@ -2,7 +2,7 @@
 
 A free online SVG creative generator for designers, developers, indie hackers and content creators.
 
-This repository contains the **application foundation**, the **landing page**, the **SVG generation engine**, the **interactive editor UI** and the **style showcase**: four independent, deterministic generators (Blob, Wave, Gradient, Pattern) written in pure TypeScript, each rendered in six art-directed styles (Minimal, Vibrant, Futuristic, Organic, Retro, Luxury) with curated presets for every generator × style pair.
+This repository contains the **application foundation**, the **landing page**, the **SVG generation engine**, the **interactive editor UI**, **Pattern Studio** and the **style showcase**: four independent, deterministic generators written in pure TypeScript. Blob, Wave and Gradient each render in six art-directed styles (Minimal, Vibrant, Futuristic, Organic, Retro, Luxury), while Pattern Studio adds eight pattern families, 24 curated pattern presets, seamless tile output and SVG/PNG export.
 
 ---
 
@@ -100,6 +100,8 @@ src/
 │   ├── color.ts                # Hex parsing, mixing, lighten/darken, luminance
 │   ├── style-kit.ts            # Gradient/filter/clip-path/sparkle SVG building blocks
 │   ├── blob/ wave/ gradient/ pattern/   # One folder per generator: schema + renderer
+│   │                                    # pattern/ also holds families.ts (8 rendering families)
+│   │                                    # and presets.ts (family metadata, palettes, 24 presets)
 │   └── __tests__/              # Vitest suites (output, styles, determinism, validation, edges)
 ├── schemas/                    # Zod contracts for everything in config/
 └── store/                      # Zustand stores (UI state, preferences, editor configs)
@@ -165,32 +167,45 @@ Each style is a distinct art direction, not just a palette swap:
 
 ### Generators
 
-| Generator | File        | Specific controls                                                                                                                                                                                                                        |
-| --------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Blob      | `blob/`     | `complexity` (3–16 points), `contrast` (0–1 radius variation), `scale` (0.2–1), `colors` (1–4), `texture` (optional film grain), plus rich per-style layers, rings, highlights and sparkles                                              |
-| Wave      | `wave/`     | `amplitude` (px, clamped to 42% of height), `frequency`, `layers` (1–6, multi-harmonic curves), `colors` (per-layer palette cycling with gradients, highlights and depth)                                                                |
-| Gradient  | `gradient/` | `type` (`linear` / `radial`), `angle` (0–360° clockwise, 0° = left→right), `stops` (2–8 `{ color, offset }` with strictly increasing offsets), `cx` / `cy` / `radius` for radial, and style-specific blurred meshes, grain and vignettes |
-| Pattern   | `pattern/`  | `shape` (`circle`, `square`, `triangle`, `diamond`, `hexagon`), `spacing` (tile cell px), `density` (0.1–1), `rotation` (0–360°), `colors` (cells pick from the palette with the seed) and style-specific rhythmic tile details          |
+| Generator                | File        | Specific controls                                                                                                                                                                                                                                                                                                                              |
+| ------------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Blob                     | `blob/`     | `complexity` (3–16 points), `contrast` (0–1 radius variation), `scale` (0.2–1), `colors` (1–4), `texture` (optional film grain), plus rich per-style layers, rings, highlights and sparkles                                                                                                                                                    |
+| Wave                     | `wave/`     | `amplitude` (px, clamped to 42% of height), `frequency`, `layers` (1–6, multi-harmonic curves), `colors` (per-layer palette cycling with gradients, highlights and depth)                                                                                                                                                                      |
+| Gradient                 | `gradient/` | `type` (`linear` / `radial`), `angle` (0–360° clockwise, 0° = left→right), `stops` (2–8 `{ color, offset }` with strictly increasing offsets), `cx` / `cy` / `radius` for radial, and style-specific blurred meshes, grain and vignettes                                                                                                       |
+| Pattern (Pattern Studio) | `pattern/`  | `family` (`geometric`, `minimal`, `organic`, `op-art`, `bauhaus`, `islamic`, `retro`, `memphis`), `preset` id, `spacing` (tile cell px), `scale` (0.5–2), `density` (0.1–1), `rotation` (0–360°), `complexity` (1–10), `tile` (single seamless tile), `colors` (1–6); `geometric` keeps the legacy `shape` picker and style-specific rendering |
+
+### Pattern Studio
+
+Pattern Studio lives inside the existing `pattern` generator, so it reuses the same `generateSvg("pattern", config)` contract, Zod schema, deterministic PRNG and element-id isolation. New config fields default to the legacy behaviour (`family: "geometric"`, `scale: 1`, `complexity: 5`, `tile: false`), which keeps every pre-existing pattern test and style preset byte-compatible.
+
+- **Eight families** (`src/engine/pattern/families.ts`): each family has its own composition logic rather than a recolour — `geometric` (legacy 6-style renderer), `minimal` (concentric line rings), `organic` (gradient pebbles + periodic vines), `op-art` (interference quarter-disc fans), `bauhaus` (six module archetypes), `islamic` (girih skeleton, octagons and star rosettes), `retro` (scallop arcs + daisies) and `memphis` (rotated squiggles, zigzags, rings and confetti).
+- **Seamless tiling**: every family draws into a `<pattern patternUnits="userSpaceOnUse">` covering a 2 × 2 cell tile; `patternTransform="rotate(...)"` applies rotation, and optional `tile: true` outputs a single square tile document. The texture is periodic across tile boundaries by construction.
+- **Curated presets** (`src/engine/pattern/presets.ts`): 24 presets (three per family), each with a name, description, swatches, deterministic seed, full configuration and family tag. `PATTERN_PALETTES` adds 12 curated colour palettes and `getPatternPresetsByFamily()` powers the editor thumbnails, which are rendered live by the engine.
+- **PNG export** (`src/lib/editor/export.ts`): `svgToPngBlob(svg, width, height)` rasterises the current SVG in the browser via `Blob` → `Image` → `<canvas>`, so no server or external service is involved. SVG export, copy and download keep using the existing blob-based flow.
+- **Editor actions**: Randomize preserves the selected family (and preset), Reset restores the selected preset's defaults, the seed field stays deterministic, and family switching applies that family's first preset while preserving canvas size.
 
 ### Tests
 
-`pnpm test` runs Vitest over `src/engine/__tests__` (152 tests) plus the editor, store and showcase suites (89 tests) — **241 tests** in total — covering:
+`pnpm test` runs Vitest over `src/engine/__tests__` (223 tests) plus the editor, store and showcase suites (98 tests) — **321 tests** in total — covering:
 
 - **Valid SVG output** — every document is checked for `xmlns`, size, `viewBox`, well-formed XML tags, unique ids, resolved `url(#…)` references and no `NaN`/`undefined` leaks.
 - **Deterministic generation** — identical seed + config yields identical markup across runs; numeric and string seeds match; all 24 presets are deterministic and distinct per style.
 - **Style system** — every generator × style pair validates through Zod, renders, uses isolated id namespaces and exposes complete metadata; blob texture toggles grain.
 - **Configuration validation** — out-of-range values, malformed colours, missing palettes, unsorted gradient stops and unknown enum values all fail with field-level Zod issues.
 - **Edge cases** — minimum canvas, maximum complexity/layers, zero amplitude, oversized amplitudes, 360° rotation, single-colour palettes, alpha hex colours.
+- **Pattern Studio** — all 8 families produce valid, deterministic and mutually distinct output with isolated id namespaces; seeds, palettes, background/transparency, scale, spacing, density, rotation, complexity and tile mode are exercised; all 24 presets validate, render and stay distinct; the palette catalogue is complete.
 
 ## Editor UI
 
 `/generators/[slug]` mounts `GeneratorEditor` for generators marked `status: "available"` in the registry (Blob, Wave, Gradient, Pattern). Planned entries keep their roadmap placeholder.
 
 - **State** — `src/store/editor-store.ts` keeps an independent Zustand slice per generator. Every update is merged and validated through the generator's own Zod schema before it is committed, so `generateSvg()` never receives an invalid configuration.
-- **Live preview** — `GeneratorEditor` calls `generateSvg(id, config)` in a memo and renders the returned SVG inline next to the matching markup and its style/size/seed metadata.
+- **Preview first** — `GeneratorEditor` renders the live SVG preview as the default view; the SVG markup sits behind a secondary **Code** tab (panel kept in the DOM with `hidden` so exports/tests keep working). Preview and controls sit side by side on desktop (controls sticky with their own scroll) and stack preview-first on mobile.
+- **Live preview** — `generateSvg(id, config)` runs in a memo and the returned SVG is rendered inline next to the style/family/preset/size/seed badges.
 - **Style picker** — `StylePicker` shows all six curated styles at the top of the controls panel. Switching style applies that style's preset while preserving the current canvas size and seed; `setStyle` goes through `applyStylePreset()` and Zod validation.
-- **Controls** — `CanvasControls` handles presets, width/height (16–4096), seed and optional background; `BlobControls`, `WaveControls`, `GradientControls` and `PatternControls` expose the generator-specific parameters, palettes and gradient stops. Blob adds a grain-texture switch.
-- **Actions** — Randomize generates a new composition from a fresh seed while preserving the selected style (drawing colours from that style's palette pool), canvas size and background; Reset restores the current style's curated preset; Copy SVG and Download write the current output.
+- **Control order** — Style → Colours (plus the curated `PalettePicker` for Pattern Studio) → Background → Canvas size → main generator parameters → Advanced settings (collapsible group) → Seed. Shared primitives live in `controls.tsx` (`RangeControl`, `ColorListControl`, `PalettePicker`, `AdvancedSection`, …); `CanvasControls`, `BlobControls`, `WaveControls`, `GradientControls` and `PatternControls` are split into primary and advanced parts.
+- **Pattern Studio controls** — family picker (8 swatch tiles), preset cards with engine-rendered SVG thumbnails, Scale/Density/Spacing, and Rotation/Complexity/Seamless tile under Advanced settings.
+- **Actions** — Randomize generates a new composition from a fresh seed while preserving the selected style (and, for Pattern Studio, the selected family); Reset restores the current style preset or selected Pattern Studio preset; Copy SVG, Download SVG and Download PNG write the current output. PNG export reports an inline error if the browser cannot rasterise the SVG.
 - **Tests** — `src/lib/editor/__tests__` (defaults, style presets, randomiser validity), `src/store/__tests__` (store validation/isolation, style switching, style-preserving randomize/reset), `src/components/editor/__tests__` (jsdom integration: live preview, style switching, controls, randomize/reset, clipboard) and `src/lib/__tests__/showcase.test.ts` (showcase coverage and validity).
 
 ## Showcase
