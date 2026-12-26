@@ -1,7 +1,8 @@
 # SVG Studio — 项目交接与上下文整理
 
 > 用途：本窗口上下文过长，开新对话时用本文档快速恢复项目全貌。  
-> 最近一次整理：2026-12-26  
+> 最近一次整理：2026-12-26（已迁移到 GitHub 仓库）  
+> GitHub 仓库：<https://github.com/miyagi333/tcg-game>（`main` 分支；换云电脑时先 clone 下来再继续）  
 > 项目目录：`/workspace/svg-studio`  
 > 交流语言：默认简体中文；工作风格：先检查架构再实现、不重写整个项目、保留旧功能与测试、如实汇报验证结果。
 
@@ -10,7 +11,7 @@
 ## 0. 给新对话的开场提示词（可直接复制）
 
 ```text
-继续开发 SVG Studio（/workspace/svg-studio）。先读 /workspace/svg-studio/HANDOFF.md 了解项目全貌、已完成任务、代码结构和发布流程。
+继续开发 SVG Studio。代码仓库：https://github.com/miyagi333/tcg-game（公开仓库，main 分支）。如果当前环境还没有代码，先 clone 到 /workspace/svg-studio：git clone https://github.com/miyagi333/tcg-game.git /workspace/svg-studio，然后在项目目录运行 pnpm install；如果代码已在本地，直接读它。接着读 /workspace/svg-studio/HANDOFF.md 了解项目全貌、已完成任务、代码结构和发布流程。
 
 当前基线：Task 5（视觉质量升级：6 种 Style Preset + 24 套策展预设 + 4 个生成器风格化 + 编辑器风格选择器 + 静态 /showcase 页）已完成并通过 pnpm check / build / 浏览器 QA / 发布。
 
@@ -29,6 +30,7 @@
 
 **SVG Studio** 是一个免费在线 SVG 创意生成器：基于 Next.js App Router 的静态站点，包含营销首页、生成器索引、四个实时 SVG 编辑器（Blob / Wave / Gradient / Pattern），支持确定性种子、6 种艺术指导风格、24 套策展预设、实时预览与复制/下载独立 SVG 文件。
 
+- GitHub 仓库：<https://github.com/miyagi333/tcg-game>（main；2026-12-26 从旧云电脑迁移，已替换原 tcg-game 残留内容）
 - 在线地址：<https://a312ec934a6473a83.app.workbuddy.host/?sharecode=FZA5YIEIYZ>
 - Showcase：<https://a312ec934a6473a83.app.workbuddy.host/showcase/?sharecode=FZA5YIEIYZ>
 - 离线包：`/workspace/svg-studio-static.zip`（约 1.5 MB，解压后打开 `index.html`，资源为相对路径）
