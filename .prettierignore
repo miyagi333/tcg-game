@@ -1,0 +1,10 @@
+.next
+out
+offline
+build
+node_modules
+coverage
+pnpm-lock.yaml
+package-lock.json
+next-env.d.ts
+*.tsbuildinfo
